@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="ca">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -69,24 +69,24 @@
 <body>
 <header>
   <h1>Agenda institucional</h1>
-  <div class="meta" id="meta">Cargando…</div>
+  <div class="meta" id="meta">Carregant…</div>
   <div class="filtros">
-    <input type="search" id="q" placeholder="Buscar acto, persona o lugar…">
-    <select id="organismo"><option value="">Todos los organismos</option></select>
-    <select id="persona"><option value="">Todas las personas</option></select>
-    <select id="tema"><option value="">Todos los temas</option></select>
-    <button id="soloRelevantes" aria-pressed="true">Solo lo que vigilo</button>
-    <button id="soloCambios" aria-pressed="false">Solo cambios</button>
-    <button id="verCancelados" aria-pressed="false">Ver cancelados</button>
+    <input type="search" id="q" placeholder="Cerca acte, persona o lloc…">
+    <select id="organismo"><option value="">Tots els organismes</option></select>
+    <select id="persona"><option value="">Totes les persones</option></select>
+    <select id="tema"><option value="">Tots els temes</option></select>
+    <button id="soloRelevantes" aria-pressed="true">Només el que vigilo</button>
+    <button id="soloCambios" aria-pressed="false">Només canvis</button>
+    <button id="verCancelados" aria-pressed="false">Veure cancel·lats</button>
   </div>
 </header>
 <div class="aviso" id="aviso" hidden></div>
-<main id="lista"><div class="vacio">Cargando…</div></main>
+<main id="lista"><div class="vacio">Carregant…</div></main>
 
 <script>
-const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
-const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio",
-  "agosto","septiembre","octubre","noviembre","diciembre"];
+const DIES = ["diumenge","dilluns","dimarts","dimecres","dijous","divendres","dissabte"];
+const MESOS = ["gener","febrer","març","abril","maig","juny","juliol",
+  "agost","setembre","octubre","novembre","desembre"];
 let yaCargado = false;
 let ACTOS = [], CAMBIOS = [], ULTIMOS = [], GENERADO = null;
 let estado = {q:"", organismo:"", persona:"", tema:"", relevantes:true,
@@ -94,17 +94,19 @@ let estado = {q:"", organismo:"", persona:"", tema:"", relevantes:true,
 
 function hace(fecha){
   const seg = Math.round((Date.now() - fecha.getTime())/1000);
-  if (seg < 90) return "hace un momento";
+  if (seg < 90) return "fa un moment";
   const min = Math.round(seg/60);
-  if (min < 60) return `hace ${min} min`;
+  if (min < 60) return `fa ${min} min`;
   const hor = Math.round(min/60);
-  if (hor < 24) return `hace ${hor} h`;
-  return fecha.toLocaleString("es-ES");
+  if (hor < 24) return `fa ${hor} h`;
+  return fecha.toLocaleString("ca-ES");
 }
 
 function fechaLarga(iso){
   const d = new Date(iso + "T12:00:00");
-  return DIAS[d.getDay()] + " " + d.getDate() + " de " + MESES[d.getMonth()];
+  const mes = MESOS[d.getMonth()];
+  const lligam = "aeiou".includes(mes[0]) ? "d'" : "de ";
+  return `${DIES[d.getDay()]} ${d.getDate()} ${lligam}${mes}`;
 }
 function esc(s){ return (s||"").replace(/[&<>"]/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
@@ -116,7 +118,7 @@ async function cargar(){
     ACTOS = d.actos || [];
     GENERADO = new Date(d.generado);
     document.getElementById("meta").textContent =
-      d.total + " actos. Última revisión " + GENERADO.toLocaleString("es-ES");
+      d.total + " actes. Darrera revisió " + GENERADO.toLocaleString("ca-ES");
 
     try {
       const rc = await fetch("datos/cambios.json?v=" + Date.now());
@@ -129,8 +131,8 @@ async function cargar(){
     pintar();
   }catch(e){
     document.getElementById("lista").innerHTML =
-      '<div class="vacio">Todavía no hay datos. Lanza el recolector.</div>';
-    document.getElementById("meta").textContent = "Sin datos";
+      '<div class="vacio">Encara no hi ha dades. Executa el recol·lector.</div>';
+    document.getElementById("meta").textContent = "Sense dades";
   }
 }
 
@@ -156,16 +158,16 @@ function pintarAviso(){
 
   if (!utiles.length){
     caja.className = "aviso quieto";
-    caja.innerHTML = `<div class="texto">Sin novedades en la última revisión,
+    caja.innerHTML = `<div class="texto">Sense novetats a la darrera revisió,
       ${GENERADO ? hace(GENERADO) : ""}.</div>`;
     estado.ultimos = false;
     return;
   }
 
   const partes = [];
-  if (altas) partes.push(`<b>${altas}</b> ${altas === 1 ? "acto nuevo" : "actos nuevos"}`);
-  if (mods) partes.push(`<b>${mods}</b> ${mods === 1 ? "cambio" : "cambios"}`);
-  if (bajas) partes.push(`<b>${bajas}</b> ${bajas === 1 ? "cancelación" : "cancelaciones"}`);
+  if (altas) partes.push(`<b>${altas}</b> ${altas === 1 ? "acte nou" : "actes nous"}`);
+  if (mods) partes.push(`<b>${mods}</b> ${mods === 1 ? "canvi" : "canvis"}`);
+  if (bajas) partes.push(`<b>${bajas}</b> ${bajas === 1 ? "cancel·lació" : "cancel·lacions"}`);
 
   // Si el último lote de cambios es anterior a la última pasada, significa
   // que esa pasada no movió nada. Decirlo, en vez de dar por nuevo lo viejo
@@ -175,11 +177,11 @@ function pintarAviso(){
   caja.className = "aviso hay";
   caja.innerHTML = `
     <div class="texto">${reciente
-      ? `En la última revisión, ${hace(cuando)}, ${partes.join(", ")}.`
-      : `Sin novedades en la última revisión, ${GENERADO ? hace(GENERADO) : ""}.
-         Lo último fue ${hace(cuando)}, ${partes.join(", ")}.`}</div>
+      ? `A la darrera revisió, ${hace(cuando)}, ${partes.join(", ")}.`
+      : `Sense novetats a la darrera revisió, ${GENERADO ? hace(GENERADO) : ""}.
+         El darrer canvi va ser ${hace(cuando)}, ${partes.join(", ")}.`}</div>
     <button id="verUltimos" aria-pressed="${estado.ultimos}">
-      ${estado.ultimos ? "Ver todo" : "Ver solo esos"}</button>`;
+      ${estado.ultimos ? "Veure-ho tot" : "Veure només aquests"}</button>`;
 
   document.getElementById("verUltimos").addEventListener("click", () => {
     estado.ultimos = !estado.ultimos;
@@ -194,7 +196,8 @@ function poblarFiltros(){
   const temas = [...new Set(ACTOS.flatMap(a => a.temas || []))].sort();
   const selTema = document.getElementById("tema");
   temas.forEach(v => {
-    const o = document.createElement("option"); o.value = v; o.textContent = v;
+    const o = document.createElement("option");
+    o.value = v; o.textContent = TEMES[v] || v;
     selTema.appendChild(o);
   });
   for (const [id, campo] of [["organismo","organismo"],["persona","persona"]]){
@@ -229,7 +232,7 @@ function pintar(){
   const datos = filtrar();
   const lista = document.getElementById("lista");
   if (!datos.length){
-    lista.innerHTML = '<div class="vacio">Nada que mostrar con estos filtros.</div>';
+    lista.innerHTML = '<div class="vacio">No hi ha res per mostrar amb aquests filtres.</div>';
     return;
   }
   const porDia = {};
@@ -241,11 +244,20 @@ function pintar(){
     </section>`).join("");
 }
 
+const ESTATS = {nuevo:"nou", modificado:"modificat", cancelado:"cancel·lat"};
+
+// Les claus de config.yaml són en castellà. Aquí només es tradueix el que
+// es mostra, de manera que la configuració no s'ha de tocar
+const TEMES = {agua:"aigua", residuos:"residus", reciclaje:"reciclatge",
+               energia:"energia", plenos:"plens", rueda_prensa:"roda de premsa"};
+
 function fila(a){
   const chips = [];
-  if (a.estado !== "vigente") chips.push(`<span class="chip ${a.estado}">${a.estado}</span>`);
+  if (a.estado !== "vigente")
+    chips.push(`<span class="chip ${a.estado}">${ESTATS[a.estado] || a.estado}</span>`);
   chips.push(`<span class="chip">${esc(a.organismo)}</span>`);
-  (a.temas || []).forEach(t => chips.push(`<span class="chip tema">${esc(t)}</span>`));
+  (a.temas || []).forEach(t =>
+    chips.push(`<span class="chip tema">${esc(TEMES[t] || t)}</span>`));
   return `
   <article class="acto ${a.estado}">
     <div class="hora ${a.hora ? "" : "sinhora"}">${a.hora || "—"}</div>
@@ -255,7 +267,7 @@ function fila(a){
       ${a.lugar ? `<div class="lugar">↳ ${esc(a.lugar)}</div>` : ""}
       ${a.notas && a.notas.length ? `<div class="notas">${esc(a.notas.join(" · "))}</div>` : ""}
       <div class="chips">${chips.join("")}
-        <a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener">fuente</a>
+        <a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener">font</a>
       </div>
     </div>
   </article>`;
