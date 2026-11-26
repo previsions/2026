@@ -33,16 +33,25 @@ RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "docs" / "datos"
 MADRID = ZoneInfo("Europe/Madrid")
 
-DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
-         "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+DIES = ("dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte",
+        "diumenge")
+MESOS = ("gener", "febrer", "març", "abril", "maig", "juny", "juliol",
+         "agost", "setembre", "octubre", "novembre", "desembre")
+
+# Les claus de config.yaml són en castellà, aquí només es tradueix el que es
+# llegeix, de manera que la configuració no s'ha de tocar
+TEMES = {"agua": "aigua", "residuos": "residus", "reciclaje": "reciclatge",
+         "energia": "energia", "plenos": "plens",
+         "rueda_prensa": "roda de premsa"}
 
 SERVIDOR = "smtp.gmail.com"
 PUERTO = 465
 
 
 def en_largo(fecha: dt.date) -> str:
-    return f"{DIAS[fecha.weekday()]} {fecha.day} de {MESES[fecha.month - 1]}"
+    mes = MESOS[fecha.month - 1]
+    lligam = "d'" if mes[0] in "aeiou" else "de "
+    return f"{DIES[fecha.weekday()]} {fecha.day} {lligam}{mes}"
 
 
 def cargar(nombre: str, por_defecto):
@@ -94,11 +103,11 @@ def _fila(acto: dict) -> str:
     titulo = escape(acto.get("titulo") or "")
     url = acto.get("url") or ""
     enlace = (f' <a href="{escape(url)}" style="color:#9a3412;'
-              f'text-decoration:none">ver</a>') if url.startswith("http") else ""
+              f'text-decoration:none">veure</a>') if url.startswith("http") else ""
     detalle = " · ".join(
         escape(x) for x in [acto.get("lugar"), acto.get("organismo")] if x
     )
-    temas = ", ".join(escape(t) for t in (acto.get("temas") or []))
+    temas = ", ".join(escape(TEMES.get(t, t)) for t in (acto.get("temas") or []))
     return f"""
     <tr>
       <td style="padding:7px 12px 7px 0;vertical-align:top;white-space:nowrap;
@@ -112,29 +121,29 @@ def _fila(acto: dict) -> str:
 
 
 def construir(actos: list[dict], cambios: list[tuple], dia: dt.date, generado: str):
-    titular = f"Agenda del {en_largo(dia)}"
+    titular = f"Agenda de {en_largo(dia)}"
     total = len(actos)
-    asunto = f"{titular} — {total} acto{'s' if total != 1 else ''}"
+    asunto = f"{titular} — {total} acte{'s' if total != 1 else ''}"
     if cambios:
-        asunto += f", {len(cambios)} cambio{'s' if len(cambios) != 1 else ''}"
+        asunto += f", {len(cambios)} canvi{'s' if len(cambios) != 1 else ''}"
 
     if actos:
         cuerpo_actos = f"<table style='border-collapse:collapse;width:100%'>{''.join(_fila(a) for a in actos)}</table>"
     else:
-        cuerpo_actos = ("<p style='color:#6d6a62'>Hoy no hay ningún acto que "
-                        "pase tus filtros.</p>")
+        cuerpo_actos = ("<p style='color:#6d6a62'>Avui no hi ha cap acte que "
+                        "passi els teus filtres.</p>")
 
     bloque_cambios = ""
     if cambios:
         filas = []
         for cambio, acto in cambios:
             if cambio["tipo"] == "baja":
-                que = "cancelado"
+                que = "cancel·lat"
             else:
-                antes = (cambio.get("antes") or {}).get("hora") or "sin hora"
-                despues = (cambio.get("despues") or {}).get("hora") or "sin hora"
-                que = f"cambia de {antes} a {despues}" if antes != despues else "modificado"
-            cuando = "hoy" if cambio["fecha"] == dia.isoformat() else cambio["fecha"]
+                antes = (cambio.get("antes") or {}).get("hora") or "sense hora"
+                despues = (cambio.get("despues") or {}).get("hora") or "sense hora"
+                que = f"canvia de {antes} a {despues}" if antes != despues else "modificat"
+            cuando = "avui" if cambio["fecha"] == dia.isoformat() else cambio["fecha"]
             filas.append(
                 f"<li style='margin-bottom:5px'><b>{escape(que)}</b> — "
                 f"{escape(acto.get('titulo') or '')} "
@@ -142,7 +151,7 @@ def construir(actos: list[dict], cambios: list[tuple], dia: dt.date, generado: s
             )
         bloque_cambios = f"""
         <h3 style="font-size:14px;text-transform:uppercase;letter-spacing:.06em;
-                   color:#6d6a62;margin:26px 0 8px">Cambios desde ayer</h3>
+                   color:#6d6a62;margin:26px 0 8px">Canvis des d'ahir</h3>
         <ul style="padding-left:18px;margin:0">{''.join(filas)}</ul>"""
 
     html = f"""<!DOCTYPE html>
@@ -155,13 +164,13 @@ def construir(actos: list[dict], cambios: list[tuple], dia: dt.date, generado: s
               border-radius:12px;padding:22px">
     <h2 style="margin:0 0 2px;font-size:19px">{escape(titular)}</h2>
     <p style="margin:0 0 18px;font-size:13px;color:#6d6a62">
-      {total} acto{'s' if total != 1 else ''} que vigilas. Última revisión {escape(generado[:16].replace('T', ' '))}.</p>
+      {total} acte{'s' if total != 1 else ''} que vigiles. Darrera revisió {escape(generado[:16].replace('T', ' '))}.</p>
     {cuerpo_actos}
     {bloque_cambios}
     <p style="margin:26px 0 0;font-size:12px;color:#6d6a62;border-top:1px solid #e4e2dc;
               padding-top:12px">
-      Agenda institucional. Para ver todo, incluido lo que no pasa los filtros,
-      abre la web del proyecto.</p>
+      Agenda institucional. Per veure-ho tot, inclòs el que no passa els
+      filtres, obre el web del projecte.</p>
   </div>
 </body></html>"""
 
@@ -172,11 +181,13 @@ def construir(actos: list[dict], cambios: list[tuple], dia: dt.date, generado: s
         if detalle:
             texto.append(f"        {detalle}")
     if not actos:
-        texto.append("Hoy no hay ningún acto que pase tus filtros.")
+        texto.append("Avui no hi ha cap acte que passi els teus filtres.")
     if cambios:
-        texto += ["", "CAMBIOS DESDE AYER"]
+        texto += ["", "CANVIS DES D'AHIR"]
+        nombres = {"modificacion": "modificat", "baja": "cancel·lat"}
         for cambio, acto in cambios:
-            texto.append(f"- {cambio['tipo']} — {acto.get('titulo')} ({cambio['fecha']})")
+            que = nombres.get(cambio["tipo"], cambio["tipo"])
+            texto.append(f"- {que} — {acto.get('titulo')} ({cambio['fecha']})")
 
     return asunto, html, "\n".join(texto)
 
